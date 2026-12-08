@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Farm Hub - SproutScan AI{% endblock %}
+
+{% block content %}
+<div class="container">
+    
+    <div class="dashboard-header">
+        <div class="header-text">
+            <h1>Command Center</h1>
+            <p>System Online &bull; Active Monitoring</p>
+        </div>
+
+        <!-- SEARCH: Fixed to work with the JavaScript below -->
+        <div class="search-wrapper">
+            <button class="search-btn"><i class="fas fa-search"></i></button>
+            <input type="text" id="liveSearchInput" class="search-pill" placeholder="Filter farms..." autocomplete="off">
+        </div>
+    </div>
+
+
+   <div class="cards-grid" id="farmGrid">
+    
+    <!-- 1. The Add Card (Styled to match height) -->
+    <a href="{{ url_for('create_plantation') }}" class="card add-card">
+        <div class="add-icon-circle">
+            <i class="fas fa-plus"></i>
+        </div>
+        <h3>Register New Farm</h3>
+        <p>Connect hardware</p>
+    </a>  
+
+ 
+
+    <!-- 2. The New Hybrid Card -->
+    {% for farm in plantations %}
+    <div class="hybrid-card filter-target" data-name="{{ farm.name|lower }} {{ farm.number|lower }}">
+        
+        <!-- Top Section: Image & Floating Tags -->
+        <div class="card-visual" style="background-image: url('{{ url_for('static', filename='images/farm' ~ (loop.index % 5 + 1) ~ '.jpg') }}');">
+            <div class="overlay-gradient"></div>
+            
+            <!-- Floating Serial Tag -->
+            <span class="hybrid-serial">{{ farm.number }}</span>
+            
+            <!-- Floating Status Pill -->
+            {% if farm.has_error %}
+                <span class="hybrid-status error">
+                    <i class="fas fa-exclamation-triangle"></i> Alert
+                </span>
+            {% else %}
+                <span class="hybrid-status online">
+                    <i class="fas fa-circle"></i> Live
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- Bottom Section: Data & Actions -->
+        <div class="card-body">
+            <div class="body-header">
+                <h3>{{ farm.name }}</h3>
+                <span class="update-time">
+                    {% if farm.last_updated %}
+                        {{ farm.last_updated.split(' ')[1] }}
+                    {% else %}
+                        Now
+                    {% endif %}
+                </span>
+            </div>
+
+            <!-- Mini Dashboard Row -->
+            <div class="tech-row">
+                <div class="tech-item">
+                    <i class="fas fa-wifi"></i> <span>Strong</span>
+                </div>
+                <div class="tech-item">
+                    <i class="fas fa-cloud-sun"></i> <span>24°C</span>
+                </div>
+            </div>
+
+            <div class="action-row">
+                <a href="{{ url_for('view_farm_overview', farm_id=farm.id) }}" class="btn-hybrid-primary">
+                    Enter Hub
+                </a>
+                <a href="{{ url_for('update_plantation', plantation_id=farm.id) }}" class="btn-hybrid-icon">
+                    <i class="fas fa-cog"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Colored Bottom Border for Status Scanning -->
+        <div class="status-line {{ 'line-error' if farm.has_error else 'line-success' }}"></div>
+    </div>
+    {% endfor %}
+
+</div>
+
+<script>
+    // Pure Client-Side Filtering
+    document.getElementById('liveSearchInput').addEventListener('keyup', function(e) {
+        const term = e.target.value.toLowerCase();
+        // Note: Changed from .filter-target to .farm-card-split.filter-target to be safe
+        const cards = document.querySelectorAll('.filter-target');
+        
+        cards.forEach(card => {
+            const name = card.getAttribute('data-name').toLowerCase();
+            if (name.includes(term)) {
+ 
+                card.style.display = 'flex'; 
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Manage Users - SproutScan AI{% endblock %}
+
+{% block content %}
+<div class="registry-container">
+    
+    <div class="page-header">
+        <div>
+            <h1>User Management</h1>
+            <p>Administer access permissions and profiles</p>
+        </div>
+        <!-- User Count / Add Button can go here -->
+    </div>
+
+    <!-- NEW LAYOUT: Split for Add Form & List, or just List -->
+    <div style="display: grid; grid-template-columns: 1fr 3fr; gap: 25px;">
+        
+        <!-- 1. Quick Add User (Compact) -->
+        <div class="card" style="background: white; padding: 20px; border-radius: 16px; height: fit-content;">
+            <h4 style="color: var(--secondary); margin-bottom: 15px;">+ Invite User</h4>
+            <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input name="name" class="input-std" placeholder="Full Name" required style="padding: 10px;">
+                <input name="username" class="input-std" placeholder="Username" required style="padding: 10px;">
+                <input type="email" name="email" class="input-std" placeholder="Email" required style="padding: 10px;">
+                <input name="bio" class="input-std" placeholder="Job Title / Bio (Optional)">
+                <select name="role" class="input-std" style="padding: 10px;">
+                    <option value="farmer">Farmer</option>
+                    <option value="expert">Expert</option>
+                    <option value="admin">Admin</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Send Invite</button>
+            </form>
+        </div>
+
+        <!-- 2. User List (Matches Farm Registry Style) -->
+        <div class="table-card">
+            <table>
+                <thead>
+                    <tr>
+                        <th>User Profile</th>
+                        <th>Contact</th>
+                        <th>Role</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="user-avatar" style="--avatar-bg: background: {{u.avatar_color}}; width: 36px; height: 36px; font-size: 14px; color: white;">
+                                    {{u.name[0]}}
+                                </div>
+                                <div>
+                                    <div style="font-weight: 600; color: #2c3e50;">{{ u.name }}</div>
+                                    <div style="font-size: 0.75rem; color: #94a3b8;">@{{ u.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="color: #64748b;">{{ u.email }}</td>
+                        <td>
+                            {% if u.role == 'admin' %}
+                                <span class="meta-tag" style="background: #fee2e2; color: #991b1b;">ADMIN</span>
+                            {% elif u.role == 'expert' %}
+                                <span class="meta-tag" style="background: #e0f2fe; color: #0369a1;">EXPERT</span>
+                            {% else %}
+                                <span class="meta-tag" style="background: #f1f5f9; color: #475569;">FARMER</span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <!-- Edit Button (Visual Consistency) -->
+                            <button class="btn-action" style="color: #64748b;" title="Edit Details">
+                                <i class="fas fa-pencil-alt"></i>
+                            </button>
+
+                            {% if u.id != g.user.id and u.username != 'admin' %}
+                            <form action="{{ url_for('delete_user', user_id=u.id) }}" method="POST" style="display: inline;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="btn-action btn-delete" onclick="return confirm('Delete this user?');" title="Remove Access">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Account Settings{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px; margin-top: 40px;">
+    
+    <!-- Header Section -->
+    <div style="display: flex; align-items: center; gap: 20px; margin-bottom: 30px; color: var(--text-main);">
+        <div style="width: 80px; height: 80px; background: {{ user.avatar_color }}; border-radius: 50%; display: grid; place-items: center; font-size: 2rem; font-weight: bold; color: white; border: 4px solid rgba(255,255,255,0.2);">
+            {{ user.name[0] }}
+        </div>
+        <div>
+            <h1 style="margin: 0; font-size: 2rem;">{{ user.name }}</h1>
+            <div style="opacity: 0.8; font-family: monospace;">{{ user.email }} | {{ user.role|upper }}</div>
+        </div>
+    </div>
+
+    <!-- Settings Card -->
+    <div class="form-card" style="max-width: 100%; background: #fdfbf7; padding: 0; overflow: hidden;">
+        
+        <!-- Section 1: User Info -->
+        <div style="padding: 30px; border-bottom: 1px solid #eee;">
+            <h3 style="color: var(--secondary); margin-bottom: 15px;"><i class="fas fa-id-card"></i> Profile Details</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div>
+                    <label style="font-size: 0.8rem; font-weight: bold; color: #666;">Username</label>
+                    <input type="text" value="@{{ user.username }}" class="input-std" readonly style="background: #eee; cursor: not-allowed;">
+                </div>
+                <div>
+                    <label style="font-size: 0.8rem; font-weight: bold; color: #666;">System ID</label>
+                    <input type="text" value="#{{ user.id }}" class="input-std" readonly style="background: #eee; cursor: not-allowed;">
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Password (Accordion Style) -->
+        <div style="padding: 30px; border-bottom: 1px solid #eee;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3 style="color: var(--secondary); margin: 0;"><i class="fas fa-key"></i> Security & Password</h3>
+                <span class="meta-tag">Last updated recently</span>
+            </div>
+            
+            <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label style="font-size: 0.8rem; font-weight: bold; color: #666;">Update Password</label>
+                <div style="display: flex; gap: 10px;">
+                    <input type="password" name="new_password" class="input-std" placeholder="New secure password" style="margin-bottom: 0;">
+                    <button class="btn btn-primary" style="white-space: nowrap;">Update</button>
+                </div>
+                <small class="text-muted">Must be at least 6 characters long.</small>
+            </form>
+        </div>
+
+        <!-- Section 3: MFA -->
+        <div style="padding: 30px; background: {% if user.mfa_secret %}#f0fdf4{% else %}#fff{% endif %};">
+            <h3 style="color: var(--secondary); margin-bottom: 15px;"><i class="fas fa-shield-alt"></i> Two-Factor Authentication</h3>
+            
+            {% if user.mfa_secret %}
+                <div style="display: flex; align-items: center; gap: 15px; color: #166534;">
+                    <i class="fas fa-check-circle fa-2x"></i>
+                    <div>
+                        <div style="font-weight: bold;">MFA is Active</div>
+                        <div style="font-size: 0.9rem;">Your account is secured.</div>
+                    </div>
+                    <button class="btn btn-secondary btn-sm" onclick="startMFA()" style="margin-left: auto;">Re-configure</button>
+                </div>
+            {% else %}
+                <p class="text-muted" style="margin-bottom: 15px;">Protect your account using Google Authenticator.</p>
+                <button class="btn btn-primary" id="btnSetupMFA" onclick="startMFA()">Enable MFA</button>
+            {% endif %}
+
+            <!-- MFA Wizard (Hidden by default) -->
+            <div id="mfaWizard" style="display: none; margin-top: 20px; background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd;">
+                <div style="display: flex; gap: 20px;">
+                    <div style="background: white; padding: 5px; border: 1px solid #eee;">
+                        <img id="qrImage" src="" style="width: 120px; height: 120px; display: block;">
+                    </div>
+                    <div style="flex: 1;">
+                        <strong style="display: block; margin-bottom: 5px; color: #333;">1. Scan QR Code</strong>
+                        <p style="font-size: 0.85rem; color: #666; margin-bottom: 15px;">Use your authenticator app.</p>
+                        
+                        <strong style="display: block; margin-bottom: 5px; color: #333;">2. Verify Token</strong>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="text" id="verifyInput" class="input-std" placeholder="123 456" style="margin-bottom: 0; text-align: center; letter-spacing: 2px;">
+                            <button onclick="confirmMFA()" class="btn btn-primary">Verify</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    async function startMFA() {
+        const wizard = document.getElementById('mfaWizard');
+        const btn = document.getElementById('btnSetupMFA');
+        if(btn) btn.style.display = 'none';
+
+        try {
+            const res = await fetch('/api/setup-mfa');
+            const data = await res.json();
+            wizard.style.display = 'block';
+            document.getElementById('qrImage').src = data.qr_image;
+            document.getElementById('verifyInput').focus();
+        } catch(e) { console.error(e); }
+    }
+
+    async function confirmMFA() {
+        const code = document.getElementById('verifyInput').value;
+        const res = await fetch('/api/verify-mfa', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ token: code })
+        });
+        const data = await res.json();
+        if(data.success) location.reload();
+        else alert(data.message);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,412 @@
+{% extends "base.html" %}
+{% block title %}Monitor: {{ plantation.name }}{% endblock %}
+
+{% block content %}
+<div style="height: calc(100vh - 80px); padding: 15px; display: flex; flex-direction: column; gap: 15px; overflow: hidden;">
+    
+<div style="background: #1e293b; padding: 10px 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+    
+    <!-- LEFT: Navigation Buttons -->
+    <div style="display: flex; gap: 10px; align-items: center;">
+        {% if active_zone %}
+            <a href="{{ url_for('view_farm_overview', farm_id=plantation.id) }}" class="btn btn-sm btn-outline" style="border: 1px solid rgba(255,255,255,0.3);">
+                <i class="fas fa-arrow-left"></i> Overview
+            </a>
+        {% else %}
+            <a href="{{ url_for('farms_list') }}" class="btn btn-sm btn-outline" style="border: 1px solid rgba(255,255,255,0.3);">
+                <i class="fas fa-arrow-left"></i> Farm Registry
+            </a>
+        {% endif %}
+
+       
+        <a href="{{ url_for('view_list') }}" class="btn btn-sm" style="background: rgba(114, 156, 118, 0.2); border: 1px solid #729c76; color: #a3cfbb;">
+            <i class="fas fa-seedling"></i> View Crop DB
+        </a>
+    </div>
+
+    <!-- CENTER: Title (Centered to prevent overlap) -->
+    <div style="text-align: right;">
+        <h1 style="font-size: 1.2rem; margin: 0; color: white; line-height: 1;">
+            {{ plantation.name }}
+        </h1>
+        <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 2px;">
+            {% if active_zone %}
+                <span style="color: var(--primary);">{{ active_zone.name }}</span>
+            {% else %}
+                Serial: {{ plantation.number }}
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+    <!-- 2. MAIN COCKPIT GRID -->
+    <div style="display: grid; grid-template-columns: 2.5fr 1fr; gap: 15px; height: 100%; overflow: hidden;">
+        
+    
+
+        <!-- LEFT: VIDEO & HUD -->
+        <div style="position: relative; border-radius: 12px; overflow: hidden; background: #000; box-shadow: var(--shadow-md);">
+            
+            <!-- VIDEO FEED CONTAINER -->
+            <div id="visualContainer" style="width: 100%; height: 100%; position: relative;">
+                <img id="liveFeed" src="{{ url_for('video_feed') }}" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                <img id="staticFeed" src="{{ url_for('static', filename='images/farm1.jpg') }}" style="width: 100%; height: 100%; object-fit: cover; display: none;">
+            </div>
+
+           
+            <div id="ai-pill" class="glass-pill" style="top: 20px; left: 20px; z-index: 30; width: 220px;">
+                <div class="pill-header">
+                    <div id="ai-indicator" class="pulsing-dot"></div>
+                    <div style="display: flex; flex-direction: column; line-height: 1.1;">
+                        <span id="ai-status" style="font-weight: 700; font-size: 0.9rem;">INITIALIZING...</span>
+                        <div style="display: flex; gap: 8px; font-size: 0.7rem; opacity: 0.8; margin-top: 2px;">
+                            <span id="ai-conf">--%</span>
+                            <span>&bull;</span>
+                            <span id="ai-latency"><i class="fas fa-bolt" style="color: #f1c40f;"></i> 0ms</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Extra Technical Details -->
+                <div class="pill-details" style="border-top: 1px solid rgba(255,255,255,0.1); margin-top: 8px; padding-top: 8px;">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.65rem; color: #aaa; margin-bottom: 5px;">
+                        <span>MODEL: YOLOv8-Nano</span>
+                        <span>FPS: 24</span>
+                    </div>
+                    <p id="ai-insight" style="font-size: 0.75rem; color: #eee; margin: 0; line-height: 1.4;">Connecting to neural engine...</p>
+                </div>
+            </div>
+
+         
+
+         
+            <div id="trackingBox" class="tracking-box" style="top: 50%; left: 50%;">
+                <div class="box-label" id="boxStatus">SCANNING</div>
+                <div class="box-label" style="align-self: flex-end;" id="boxConf">--%</div>
+            </div>
+
+            <!-- 4. CONTROLS (Bottom Center) -->
+            <div style="position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.75); padding: 10px 25px; border-radius: 40px; display: flex; align-items: center; gap: 25px; color: white; backdrop-filter: blur(10px); z-index: 20; border: 1px solid rgba(255,255,255,0.1);">
+                <div onclick="takeSnapshot()" style="cursor: pointer; text-align: center; transition: 0.2s;" onmouseover="this.style.color='var(--primary)'" onmouseout="this.style.color='white'">
+                    <i class="fas fa-camera" style="font-size: 1.2rem; display: block;"></i>
+                    <span style="font-size: 0.6rem; font-weight: bold; margin-top: 2px; display: block;">SNAP</span>
+                </div>
+                <div style="width: 1px; height: 24px; background: rgba(255,255,255,0.2);"></div>
+                <div id="camToggleBtn" onclick="toggleCamera()" style="cursor: pointer; text-align: center; transition: 0.2s; color: #2ecc71;" title="Toggle Live/Static">
+                    <i id="camToggleIcon" class="fas fa-power-off" style="font-size: 1.2rem; display: block;"></i>
+                    <span id="camToggleText" style="font-size: 0.6rem; font-weight: bold; margin-top: 2px; display: block;">LIVE ON</span>
+                </div>
+            </div>
+            
+            <div id="flash" style="position:absolute; top:0; left:0; width:100%; height:100%; background:white; opacity:0; pointer-events:none; transition: opacity 0.1s;"></div>
+        </div>
+
+        <!-- RIGHT: SIDEBAR -->
+         <div style="display: flex; flex-direction: column; background: white; border-radius: 12px; overflow: hidden; height: 100%; box-shadow: var(--shadow-md);">
+            
+            <div class="tab-header">
+                <button class="tab-btn active" onclick="switchTab('logs')">Live Logs</button>
+ 
+            </div>
+
+            <!-- TAB 1: LOGS -->
+            <div id="tab-logs" class="tab-content active" style="padding: 15px; display: flex; flex-direction: column; height: 100%;">
+                <div class="config-section">
+                    <div class="config-title"><i class="fas fa-sliders-h"></i> Live Configuration</div>
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Expected Confidence</span>
+                            <span id="txt_base" style="color:var(--primary);">95%</span>
+                        </div>
+                        <input type="range" id="ui_base" min="0" max="100" value="95" oninput="document.getElementById('txt_base').innerText=this.value+'%'">
+                    </div>
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Risk Threshold</span>
+                            <span id="txt_thresh" style="color:var(--danger);">70%</span>
+                        </div>
+                        <input type="range" id="ui_thresh" min="0" max="100" value="70" oninput="document.getElementById('txt_thresh').innerText=this.value+'%'">
+                    </div>
+                </div>
+
+                <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden;">
+                    <div class="config-title"><i class="fas fa-terminal"></i> System Feed</div>
+                    <div id="terminalFeed" class="terminal-feed">
+                        <div class="log-line">System ready. Waiting for video feed...</div>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #94a3b8; margin-top: 5px; text-align: right;">
+                        Log file: /server/ai_logs.txt
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: ACTIONS (UPGRADED) -->
+            <div id="tab-actions" class="tab-content" style="padding: 20px; overflow-y: auto;">
+                
+                <div class="config-title" style="margin-bottom: 15px;">Environment Control</div>
+                
+                <!-- Irrigation Toggle -->
+                <div class="card" style="padding: 15px; border: 1px solid #eee; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: bold; font-size: 0.9rem;"><i class="fas fa-tint" style="color: #3498db;"></i> Irrigation</div>
+                        <div style="font-size: 0.75rem; color: #888;" id="irrigationStatus">System Standby</div>
+                    </div>
+                    <label class="switch" style="position: relative; display: inline-block; width: 40px; height: 22px;">
+                        <input type="checkbox" onchange="toggleSystem('irrigation', this)">
+                        <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px;"></span>
+                        <span class="slider-knob" style="position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;"></span>
+                    </label>
+                </div>
+
+                <!-- Lighting Toggle -->
+                <div class="card" style="padding: 15px; border: 1px solid #eee; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <div style="font-weight: bold; font-size: 0.9rem;"><i class="fas fa-lightbulb" style="color: #f1c40f;"></i> Grow Lights</div>
+                        <div style="font-size: 0.75rem; color: #888;" id="lightStatus">System Off</div>
+                    </div>
+                    <label class="switch" style="position: relative; display: inline-block; width: 40px; height: 22px;">
+                        <input type="checkbox" onchange="toggleSystem('light', this)">
+                        <span class="slider round" style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px;"></span>
+                        <span class="slider-knob" style="position: absolute; content: ''; height: 16px; width: 16px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%;"></span>
+                    </label>
+                </div>
+
+                <div class="config-title" style="margin-bottom: 15px; margin-top: 10px;">Data Operations</div>
+
+                <button class="btn btn-outline" style="width: 100%; margin-bottom: 10px; justify-content: space-between;" onclick="exportLogs()">
+                    <span>Download CSV Logs</span>
+                    <i class="fas fa-file-download"></i>
+                </button>
+
+                <button class="btn btn-secondary" style="width: 100%; justify-content: space-between;" onclick="alert('Sensors Recalibrating... Please wait 10s.');">
+                    <span>Recalibrate Sensors</span>
+                    <i class="fas fa-sync-alt"></i>
+                </button>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+ 
+
+<script>
+    // --- 1. ROBUST CAMERA LOGIC (10s COOLDOWN) ---
+    const liveFeed = document.getElementById('liveFeed');
+    const staticFeed = document.getElementById('staticFeed');
+    const trackingBox = document.getElementById('trackingBox');
+    let camRetryTimer = null;
+
+    // When camera loads successfully
+    liveFeed.onload = function() {
+        liveFeed.style.display = 'block';
+        staticFeed.style.display = 'none';
+        trackingBox.style.display = 'flex';
+        // Add visual success indicator
+        document.getElementById('ai-status').innerText = "LIVE FEED ACTIVE";
+    };
+
+    // When camera fails (Offline)
+    liveFeed.onerror = function() {
+        console.log("Camera Stream Lost. Switching to static fallback.");
+        
+        // 1. Switch UI to static immediately
+        liveFeed.style.display = 'none';
+        staticFeed.style.display = 'block';
+        trackingBox.style.display = 'none'; // Hide tracking box on static image
+        
+        // 2. Stop the browser from continuously trying to load the broken stream
+        const originalSrc = liveFeed.src;
+        liveFeed.src = ""; // This stops the "spinner"
+        
+        document.getElementById('ai-status').innerText = "SIGNAL LOST (RETRY 10s)";
+        document.getElementById('ai-status').style.color = "var(--danger)";
+
+        // 3. Set 10s Cooldown
+        clearTimeout(camRetryTimer);
+        camRetryTimer = setTimeout(() => {
+            console.log("Cooldown over. Attempting reconnect...");
+            document.getElementById('ai-status').innerText = "RECONNECTING...";
+            // Add timestamp to force browser to try new connection
+            liveFeed.src = originalSrc.split('?')[0] + "?t=" + new Date().getTime(); 
+        }, 10000); // 10000ms = 10 Seconds
+    };
+
+    // --- 2. LOG INTEGRATION ---
+    // This injects DB logs into the terminal on page load
+    document.addEventListener("DOMContentLoaded", function() {
+        const feed = document.getElementById('terminalFeed');
+        
+        // Jinja2 Loop to render DB logs into JS DOM
+        {% for log in logs %}
+            var entry = document.createElement('div');
+            entry.className = 'log-line';
+            entry.style.borderLeft = '3px solid var(--danger)'; // Mark as Incident
+            entry.innerHTML = `
+                <span class="log-time" style="color:#aaa;">[${CropUtils.escapeHtml({{ log.entry_time|tojson }})}]</span> 
+                <span style="color:var(--danger); font-weight:bold;">REPORT</span> 
+                | ${CropUtils.escapeHtml({{ log.issue|tojson }})} <span style="font-style:italic; color:#888;">(${CropUtils.escapeHtml({{ log.reporter_name|tojson }})})</span>`;
+            feed.prepend(entry); // Add to top
+        {% endfor %}
+    });
+
+ 
+    let isLive = true;
+
+    async function updateAI() {
+        // Only fetch AI data if the Live Feed is actually visible
+        if (liveFeed.style.display === 'none') return;
+
+        const crop = document.getElementById('activeCropSelect').value || 'Unknown';
+        const base = document.getElementById('ui_base').value;
+        const thresh = document.getElementById('ui_thresh').value;
+
+        try {
+            const res = await fetch(`/api/live-data?crop=${encodeURIComponent(crop)}&base_override=${base}&thresh_override=${thresh}`);
+            const data = await res.json();
+
+            // Update Box
+            trackingBox.style.left = data.box.x + '%';
+            trackingBox.style.top = data.box.y + '%';
+            trackingBox.style.borderColor = data.color;
+            trackingBox.style.boxShadow = `0 0 15px ${data.color}`;
+
+            // Update HUD
+            document.getElementById('boxStatus').innerText = data.status;
+            document.getElementById('boxConf').innerText = data.confidence + '%';
+            document.getElementById('ai-status').innerText = data.status;
+            document.getElementById('ai-status').style.color = data.color;
+            document.getElementById('ai-conf').innerText = data.confidence + '%';
+            document.getElementById('ai-insight').innerText = data.insight;
+            document.getElementById('ai-indicator').style.background = data.color;
+
+     
+            addLog(data);
+        } catch(e) { console.log("AI Data fetch error (expected if offline)"); }
+    }
+
+    function addLog(data) {
+        const feed = document.getElementById('terminalFeed');
+        const now = new Date().toLocaleTimeString();
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.innerHTML = `<span class="log-time">[${CropUtils.escapeHtml(now)}]</span> <span style="color:${CropUtils.escapeHtml(data.color)}">${CropUtils.escapeHtml(data.status)}</span> | Conf: ${CropUtils.escapeHtml(data.confidence)}% | ${CropUtils.escapeHtml(data.insight)}`;
+        feed.appendChild(line); // Add new AI logs to bottom
+        feed.scrollTop = feed.scrollHeight;
+        if (feed.children.length > 50) feed.removeChild(feed.firstChild); // Remove oldest
+    }
+
+    function toggleSystem(type, el) {
+        const statusId = type + 'Status';
+        const label = document.getElementById(statusId);
+        const systemName = type === 'irrigation' ? 'Irrigation Pump' : 'Grow Lights';
+        
+        // 1. Visual Loading State
+        label.innerText = "Transmitting Command...";
+        label.style.color = "#d4a574"; // Gold color
+        el.disabled = true; // Prevent spamming
+
+        // 2. Simulate Network Delay (1.5 seconds)
+        setTimeout(() => {
+            el.disabled = false;
+
+            if(el.checked) {
+                // SUCCESS STATE
+                label.innerHTML = '<i class="fas fa-check-circle"></i> Active - Running';
+                label.style.color = "var(--success)";
+                
+                // 3. Inject Log into Terminal (The "Purpose")
+                addSystemLog("CMD_EXEC", `${systemName} turned ON by Admin`);
+                
+                // 4. Show Toast
+                showToast(`${systemName} Activated`);
+            } else {
+                // OFF STATE
+                label.innerText = "System Standby";
+                label.style.color = "#888";
+                
+                addSystemLog("CMD_STOP", `${systemName} turned OFF`);
+                showToast(`${systemName} Deactivated`);
+            }
+        }, 1200);
+    }
+
+    // Helper to add logs to the left-hand terminal from the right-hand controls
+    function addSystemLog(code, message) {
+        const feed = document.getElementById('terminalFeed');
+        const now = new Date().toLocaleTimeString();
+        
+        const line = document.createElement('div');
+        line.className = 'log-line';
+        line.style.borderLeft = '3px solid #3498db'; // Blue for system commands
+        
+        line.innerHTML = `
+            <span class="log-time">[${CropUtils.escapeHtml(now)}]</span> 
+            <span style="color:#3498db; font-weight:bold;">${CropUtils.escapeHtml(code)}</span> 
+            | ${CropUtils.escapeHtml(message)}`;
+            
+        feed.prepend(line); // Add to top so user sees it immediately
+    }
+
+    // Simple Toast Notification Helper
+    function showToast(msg) {
+        // Check if container exists, if not create it
+        let container = document.getElementById('flashContainer');
+        if (!container) {
+            container = document.createElement('div');
+            container.id = 'flashContainer';
+            container.className = 'flash-container';
+            document.body.appendChild(container);
+        }
+        
+        const div = document.createElement('div');
+        div.className = 'flash-msg flash-success';
+        div.innerHTML = `<i class="fas fa-check"></i> ${CropUtils.escapeHtml(msg)}`;
+        div.style.display = 'block'; // Force show
+        
+        container.appendChild(div);
+        
+        // Remove after 3 seconds
+        setTimeout(() => { div.remove(); }, 3000);
+    }
+
+    function toggleCamera() {
+        // Manual toggle overrides auto-logic
+        isLive = !isLive;
+        if(isLive) {
+            liveFeed.src = "{{ url_for('video_feed') }}?t=" + new Date().getTime();
+        } else {
+            liveFeed.style.display = 'none';
+            staticFeed.style.display = 'block';
+            trackingBox.style.display = 'none';
+        }
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Init
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProfiles();
+        setInterval(updateAI, 500); // Slower interval (500ms) to reduce load
+    });
+
+    async function loadProfiles() {
+        try {
+            const res = await fetch('/api/ai-profiles');
+            const profiles = await res.json();
+            const select = document.getElementById('activeCropSelect');
+            select.innerHTML = '';
+            profiles.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.crop_name;
+                opt.innerText = p.crop_name;
+                select.appendChild(opt);
+            });
+        } catch(e) {}
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Update Report - SproutScan AI{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="report-form-card">
+        <h1>Update Report</h1>
+        <p class="text-muted">Modify the technical issue details below.</p>
+
+        <form method="POST"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            
+
+            <!-- Staff Name -->
+            <div class="form-group mb-4">
+                <label>Reporter Name</label>
+                {{ form.staff_name(class="input-std", readonly=True) }}
+            </div>
+
+            <!-- Category -->
+            <div class="form-group mb-4">
+                <label>System Category</label>
+                {{ form.category(class="input-std") }}
+            </div>
+
+            <!-- Description -->
+            <div class="form-group mb-4">
+                <label>Detailed Description *</label>
+
+                <div class="quill-wrapper {% if form.description.errors %}is-invalid{% endif %}" id="quillWrapper">
+                    <div id="editor"></div>
+                </div>
+
+                {{ form.description(
+                    id="hidden-description",
+                    required=True,
+                    style="opacity:0; height:0; position:absolute;"
+                ) }}
+
+                {% if form.description.errors %}
+                <div class="invalid-feedback d-block">
+                    {{ form.description.errors[0] }}
+                </div>
+                {% endif %}
+
+                <small class="text-muted">
+                    <span id="charCount">0</span> / 1000 characters
+                </small>
+            </div>
+
+            <!-- Remarks -->
+            <div class="form-group mb-4">
+                <label>Internal Remarks (Optional)</label>
+                {{ form.remarks(class="input-std", style="height:80px;") }}
+            </div>
+
+            <!-- Buttons -->
+            <div style="display:flex; gap:15px;">
+                <a href="{{ url_for('home') }}" class="btn btn-secondary" style="flex:1">CANCEL</a>
+                <button type="submit" class="btn btn-primary" style="flex:2">
+                    UPDATE REPORT
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
+<script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
+
+<script>
+    var quill = new Quill('#editor', {
+        theme: 'snow',
+        modules: { toolbar: [['bold', 'italic'], [{ 'list': 'bullet' }], ['clean']] }
+    });
+
+    const hiddenInput = document.getElementById("hidden-description");
+    const charCount = document.getElementById("charCount");
+    const wrapper = document.getElementById("quillWrapper");
+
+    // Load existing content (VERY IMPORTANT for update page)
+    window.addEventListener("load", function () {
+        if (hiddenInput.value && hiddenInput.value !== "<p><br></p>") {
+            quill.root.innerHTML = hiddenInput.value;
+            charCount.innerText = quill.getText().trim().length;
+        }
+    });
+
+    // Sync content + character limit
+    quill.on('text-change', function () {
+        let text = quill.getText().trim();
+        let length = text.length;
+
+        if (length > 1000) {
+            quill.deleteText(1000, length);
+            length = 1000;
+        }
+
+        charCount.innerText = length;
+        hiddenInput.value = (length === 0) ? "" : quill.root.innerHTML;
+
+        if (length > 0) {
+            wrapper.classList.remove("is-invalid");
+        }
+    });
+
+    // Final validation on submit
+    document.querySelector("form").addEventListener("submit", function (e) {
+        let text = quill.getText().trim();
+
+        if (text.length === 0) {
+            hiddenInput.value = "";
+            wrapper.classList.add("is-invalid");
+            e.preventDefault();
+            return false;
+        }
+    });
+</script>
+{% endblock %}
