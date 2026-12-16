@@ -75,7 +75,7 @@ tests/          pytest + node tests  docs/     project outline, screenshots
 
 ## Status and limitations
 
-Portfolio project, not deployed. `python app.py` is the development server on port `5500`; for production, run behind a WSGI server (Waitress or Gunicorn) over HTTPS with `SESSION_COOKIE_SECURE=true` and `FERNET_KEY` set in the environment. The camera preview uses OpenCV Haar-cascade demo detection rather than a trained crop-disease model, and confidence metrics are simulated/logged for demonstration.
+Runs locally; not hosted in production. `python app.py` is the development server on port `5500`; for production, run behind a WSGI server (Waitress or Gunicorn) over HTTPS with `SESSION_COOKIE_SECURE=true` and `FERNET_KEY` set in the environment. The camera preview uses OpenCV Haar-cascade demo detection rather than a trained crop-disease model, and confidence metrics are simulated/logged for demonstration.
 
 ## Timeline
 
