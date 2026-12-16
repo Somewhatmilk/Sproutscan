@@ -1,116 +1,151 @@
 {% extends "base.html" %}
 
-{% block title %}Farm Hub - SproutScan AI{% endblock %}
+{% block title %}Dashboard — SproutScan{% endblock %}
 
 {% block content %}
+{% set alert_count = plantations|selectattr('status', 'equalto', 'Error')|list|length %}
+{% set total_zones = plantations|length * 4 %}
+
 <div class="container">
-    
+
+    <!-- Editorial Page Header + Inline Search & Primary Action -->
     <div class="dashboard-header">
-        <div class="header-text">
-            <h1>Command Center</h1>
-            <p>System Online &bull; Active Monitoring</p>
+        <div>
+            <h1>Farm Operations</h1>
+            <p>Live site status and sector monitoring across registered urban farms</p>
         </div>
 
-        <!-- SEARCH: Fixed to work with the JavaScript below -->
-        <div class="search-wrapper">
-            <button class="search-btn"><i class="fas fa-search"></i></button>
-            <input type="text" id="liveSearchInput" class="search-pill" placeholder="Filter farms..." autocomplete="off">
+        <div class="header-actions">
+            <div class="search-wrapper">
+                <label for="liveSearchInput" class="hidden">Filter farms</label>
+                <input type="text" id="liveSearchInput" class="search-pill" placeholder="Filter by farm name or ID..." autocomplete="off">
+                <span class="search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
+            </div>
+            <a href="{{ url_for('create_plantation') }}" class="btn btn-primary">+ Add Farm</a>
         </div>
     </div>
 
-
-   <div class="cards-grid" id="farmGrid">
-    
-    <!-- 1. The Add Card (Styled to match height) -->
-    <a href="{{ url_for('create_plantation') }}" class="card add-card">
-        <div class="add-icon-circle">
-            <i class="fas fa-plus"></i>
+    <!-- 1px-Bordered KPI Summary Strip -->
+    <section class="kpi-strip" aria-label="Operations summary">
+        <div class="kpi-cell">
+            <span class="kpi-label">Active Farms</span>
+            <span class="kpi-value">{{ plantations|length }}</span>
+            <span class="kpi-note">Registered sites</span>
         </div>
-        <h3>Register New Farm</h3>
-        <p>Connect hardware</p>
-    </a>  
-
- 
-
-    <!-- 2. The New Hybrid Card -->
-    {% for farm in plantations %}
-    <div class="hybrid-card filter-target" data-name="{{ farm.name|lower }} {{ farm.number|lower }}">
-        
-        <!-- Top Section: Image & Floating Tags -->
-        <div class="card-visual" style="background-image: url('{{ url_for('static', filename='images/farm' ~ (loop.index % 5 + 1) ~ '.jpg') }}');">
-            <div class="overlay-gradient"></div>
-            
-            <!-- Floating Serial Tag -->
-            <span class="hybrid-serial">{{ farm.number }}</span>
-            
-            <!-- Floating Status Pill -->
-            {% if farm.has_error %}
-                <span class="hybrid-status error">
-                    <i class="fas fa-exclamation-triangle"></i> Alert
-                </span>
-            {% else %}
-                <span class="hybrid-status online">
-                    <i class="fas fa-circle"></i> Live
-                </span>
-            {% endif %}
+        <div class="kpi-cell">
+            <span class="kpi-label">Zones Monitored</span>
+            <span class="kpi-value">{{ total_zones }}</span>
+            <span class="kpi-note">4 bays per site</span>
         </div>
-
-        <!-- Bottom Section: Data & Actions -->
-        <div class="card-body">
-            <div class="body-header">
-                <h3>{{ farm.name }}</h3>
-                <span class="update-time">
-                    {% if farm.last_updated %}
-                        {{ farm.last_updated.split(' ')[1] }}
-                    {% else %}
-                        Now
-                    {% endif %}
-                </span>
-            </div>
-
-            <!-- Mini Dashboard Row -->
-            <div class="tech-row">
-                <div class="tech-item">
-                    <i class="fas fa-wifi"></i> <span>Strong</span>
-                </div>
-                <div class="tech-item">
-                    <i class="fas fa-cloud-sun"></i> <span>24°C</span>
-                </div>
-            </div>
-
-            <div class="action-row">
-                <a href="{{ url_for('view_farm_overview', farm_id=farm.id) }}" class="btn-hybrid-primary">
-                    Enter Hub
-                </a>
-                <a href="{{ url_for('update_plantation', plantation_id=farm.id) }}" class="btn-hybrid-icon">
-                    <i class="fas fa-cog"></i>
-                </a>
-            </div>
+        <div class="kpi-cell">
+            <span class="kpi-label">Alerts</span>
+            <span class="kpi-value {% if alert_count > 0 %}kpi-value-danger{% endif %}">{{ alert_count }}</span>
+            <span class="kpi-note">{{ 'High-severity open' if alert_count > 0 else 'No open incidents' }}</span>
         </div>
+        <div class="kpi-cell">
+            <span class="kpi-label">Status</span>
+            <span class="kpi-value {% if alert_count > 0 %}kpi-value-warn{% else %}kpi-value-ok{% endif %}">{{ 'Attention' if alert_count > 0 else 'Operational' }}</span>
+            <span class="kpi-note">{{ alert_count ~ ' site flagged' if alert_count == 1 else (alert_count ~ ' sites flagged' if alert_count > 1 else 'Telemetry nominal') }}</span>
+        </div>
+    </section>
 
-        <!-- Colored Bottom Border for Status Scanning -->
-        <div class="status-line {{ 'line-error' if farm.has_error else 'line-success' }}"></div>
+    <!-- Registered Farms Grid -->
+    <div class="section-bar">
+        <h2>Registered Farms</h2>
+        <span class="section-count" id="visibleFarmCount">{{ plantations|length }} site{{ 's' if plantations|length != 1 else '' }}</span>
     </div>
-    {% endfor %}
+
+    {% if plantations %}
+    <div class="cards-grid" id="farmGrid">
+        {% set photo_pool = ['farm4.jpg', 'farm1.jpg', 'farm2.jpg', 'farm3.jpg', 'farm5.jpg'] %}
+        {% for farm in plantations %}
+        {% set is_alert = farm.has_error or (farm.status == 'Error') %}
+        <article class="farm-card hybrid-card filter-target" data-name="{{ farm.name|lower }} {{ farm.number|lower }}">
+            <div class="card-visual" style="background-image: url('{{ url_for('static', filename='images/' ~ photo_pool[(loop.index0) % 5]) }}');">
+                <div class="card-visual-scrim"></div>
+                <span class="hybrid-serial">#{{ farm.number }}</span>
+                {% if is_alert %}
+                <span class="status-badge status-badge-alert">
+                    <span class="status-dot-static" aria-hidden="true"></span> Alert
+                </span>
+                {% else %}
+                <span class="status-badge status-badge-live">
+                    <span class="status-dot-static" aria-hidden="true"></span> Live
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                <div class="body-header">
+                    <h3>{{ farm.name }}</h3>
+                    <span class="update-time">
+                        {% if farm.last_updated %}
+                            {{ farm.last_updated.split(' ')[1] if ' ' in farm.last_updated else farm.last_updated }}
+                        {% else %}
+                            {{ farm.date_created }}
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="farm-spec-grid">
+                    <div class="farm-spec-item">
+                        <span class="farm-spec-label">Site Area</span>
+                        <span class="farm-spec-value">{{ "%.2f"|format(farm.area_hectares) if farm.area_hectares else '0.00' }} ha</span>
+                    </div>
+                    <div class="farm-spec-item">
+                        <span class="farm-spec-label">Camera Bays</span>
+                        <span class="farm-spec-value">4 active</span>
+                    </div>
+                </div>
+
+                <div class="action-row">
+                    <a href="{{ url_for('view_farm_overview', farm_id=farm.id) }}" class="btn btn-primary">
+                        Enter Hub
+                    </a>
+                    <a href="{{ url_for('update_plantation', plantation_id=farm.id) }}" class="btn btn-secondary btn-icon-only" title="Edit {{ farm.name }}" aria-label="Edit {{ farm.name }}">
+                        <i class="fas fa-sliders-h" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+
+    <div id="emptySearchMsg" class="empty-state-panel hidden" style="margin-top: 20px;">
+        <h3>No matching farms</h3>
+        <p>No registered sites match your current filter.</p>
+    </div>
+    {% else %}
+    <div class="empty-state-panel">
+        <h3>No farms registered yet</h3>
+        <p>Add your first agricultural site to begin tracking zones, weather, and crop stages.</p>
+        <a href="{{ url_for('create_plantation') }}" class="btn btn-primary">+ Add Farm</a>
+    </div>
+    {% endif %}
 
 </div>
 
 <script>
-    // Pure Client-Side Filtering
-    document.getElementById('liveSearchInput').addEventListener('keyup', function(e) {
-        const term = e.target.value.toLowerCase();
-        // Note: Changed from .filter-target to .farm-card-split.filter-target to be safe
-        const cards = document.querySelectorAll('.filter-target');
-        
-        cards.forEach(card => {
-            const name = card.getAttribute('data-name').toLowerCase();
-            if (name.includes(term)) {
- 
-                card.style.display = 'flex'; 
-            } else {
-                card.style.display = 'none';
-            }
+    const liveSearchInput = document.getElementById('liveSearchInput');
+    if (liveSearchInput) {
+        liveSearchInput.addEventListener('input', function(e) {
+            const term = e.target.value.toLowerCase().trim();
+            const cards = document.querySelectorAll('.filter-target');
+            let shown = 0;
+
+            cards.forEach(card => {
+                const name = (card.getAttribute('data-name') || '').toLowerCase();
+                const match = name.includes(term);
+                card.style.display = match ? 'flex' : 'none';
+                if (match) shown++;
+            });
+
+            const countEl = document.getElementById('visibleFarmCount');
+            if (countEl) countEl.textContent = shown + (shown === 1 ? ' site' : ' sites');
+
+            const emptyEl = document.getElementById('emptySearchMsg');
+            if (emptyEl) emptyEl.classList.toggle('hidden', shown > 0);
         });
-    });
+    }
 </script>
 {% endblock %}

@@ -20,121 +20,123 @@
             };
         })();
     </script>
-    <title>{% block title %}SproutScan AI{% endblock %}</title>
-    <!-- Fonts & Icons -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>{% block title %}SproutScan{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/logo-mark.svg') }}">
+    <!-- Typography & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <!-- Modular CSS -->
+    <!-- Design System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='styles/main.css') }}">
     <script src="{{ url_for('static', filename='js/crop-utils.js') }}"></script>
-    
+
     {% block extra_css %}{% endblock %}
 </head>
 <body>
 
     {% if g.user %}
-    <nav class="navbar">
+    <nav class="navbar" aria-label="Primary navigation">
         <a href="{{ url_for('home') }}" class="nav-brand">
-            <i class="fas fa-leaf"></i> SproutScan AI
+            <span class="nav-brand-mark" aria-hidden="true">
+                <img src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="" width="22" height="22">
+            </span>
+            <span>SproutScan</span>
         </a>
+
         <div class="nav-links">
             <a href="{{ url_for('home') }}"
                class="{% if request.endpoint == 'home' %}active{% endif %}">
-               Dashboard
+                Dashboard
             </a>
-        
+
             <a href="{{ url_for('view_farms') }}"
-               class="{% if request.endpoint == 'view_farms' %}active{% endif %}">
-               Farm Registry
+               class="{% if request.endpoint in ['view_farms', 'deleted_farms', 'create_plantation', 'update_plantation'] %}active{% endif %}">
+                Farm Registry
             </a>
-        
+
             <a href="{{ url_for('cropstage_view') }}"
-               class="{% if request.endpoint == 'cropstage_view' %}active{% endif %}">
-               <i class="fas fa-seedling"></i> Crop Stage
+               class="{% if request.endpoint in ['cropstage_view', 'view_list', 'add_crop_page'] %}active{% endif %}">
+                Crop Stage
             </a>
-        
+
             <a href="{{ url_for('pest_logs') }}"
-               class="{% if request.endpoint == 'pest_logs' %}active{% endif %}">
-               Pest Logs
+               class="{% if request.endpoint in ['pest_logs', 'view_pest_log_entries'] %}active{% endif %}">
+                Pest Logs
             </a>
-        
+
             {% if g.user.role == 'admin' %}
             <div class="nav-dropdown">
-                <a href="{{ url_for('retrieve_reports') }}" class="{% if request.endpoint in ['create_report','retrieve_reports'] %}active{% endif %}">
-                    <i class="fas fa-file-alt"></i>
-                    Technical Report
-                    <i class="fas fa-chevron-down" style="font-size:10px;"></i>
+                <a href="{{ url_for('retrieve_reports') }}"
+                   class="{% if request.endpoint in ['create_report', 'retrieve_reports', 'update_report'] %}active{% endif %}">
+                    <span>Technical Reports</span>
+                    <i class="fas fa-chevron-down nav-caret" aria-hidden="true"></i>
                 </a>
 
                 <div class="nav-dropdown-menu">
                     <a href="{{ url_for('create_report') }}"
-                        class="{% if request.endpoint == 'create_report' %}active{% endif %}">
+                       class="{% if request.endpoint == 'create_report' %}active{% endif %}">
                         Create Report
                     </a>
-
                     <a href="{{ url_for('retrieve_reports') }}"
-                        class="{% if request.endpoint == 'retrieve_reports' %}active{% endif %}">
+                       class="{% if request.endpoint == 'retrieve_reports' %}active{% endif %}">
                         View Reports
                     </a>
                 </div>
             </div>
 
             <a href="{{ url_for('manage_users') }}"
-                class="{% if request.endpoint == 'manage_users' %}active{% endif %}">
+               class="{% if request.endpoint == 'manage_users' %}active{% endif %}">
                 Users
             </a>
             {% endif %}
         </div>
-        
 
-        <!-- User Profile Dropdown -->
-        <div class="user-menu" onclick="document.getElementById('profileDrop').classList.toggle('show')">
-            <div style="width: 30px; height: 30px; background: {{ g.user.avatar_color }}; border-radius: 50%; display:grid; place-items:center; font-weight:bold; color:#fff;">
-                {{ g.user.name[0] }}
+        <!-- User Profile & Role Pill -->
+        <div class="user-menu" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false"
+             onclick="toggleProfileMenu(this)"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleProfileMenu(this);}">
+            <div class="user-menu-avatar" aria-hidden="true">{{ g.user.name[0] }}</div>
+            <div class="user-menu-meta">
+                <span class="user-menu-name">{{ g.user.name }}</span>
+                <span class="user-role-tag">{{ g.user.role }}</span>
             </div>
-            <span style="margin-left: 10px; font-weight: 500;">{{ g.user.name }}</span>
-            <i class="fas fa-chevron-down" style="font-size: 12px; opacity: 0.7; margin-left: 5px;"></i>
+            <i class="fas fa-chevron-down nav-caret" aria-hidden="true"></i>
 
-            <div class="dropdown-content" id="profileDrop">
+            <div class="dropdown-content" id="profileDrop" onclick="event.stopPropagation()">
                 <a href="{{ url_for('profile') }}" class="drop-item">
-                    <div class="user-avatar" style="width: 25px; height: 25px; font-size: 10px; background: #555;">
-                        <i class="fas fa-cog"></i>
-                    </div>
-                    <div>Settings & MFA</div>
+                    <span>Settings &amp; MFA</span>
                 </a>
-                <div class="drop-item" style="cursor: default; background: #eee; font-weight: bold; font-size: 0.8rem;">
-                    SWITCH IDENTITY
-                </div>
+                <button type="button" class="drop-item" onclick="closeProfileMenu(); openGlobalLogModal();">
+                    <span>Quick Pest Log</span>
+                </button>
+                <a href="{{ url_for('maintenance_hub') }}" class="drop-item">
+                    <span>Maintenance Tickets</span>
+                </a>
+                <div class="drop-header">Switch identity</div>
                 {% for u in g.all_users %}
                     {% if u.id != g.user.id %}
-                    <div class="drop-item" onclick="initiateSwitch('{{u.username}}', '{{u.name}}')">
-                        <div class="user-avatar" style="width: 25px; height: 25px; font-size: 10px; background: {{u.avatar_color}}">
-                            <i class="fas fa-user"></i>
-                        </div>
-                        <div>{{ u.name }} <span style="font-size: 0.7em; color: #888;">({{ u.role|upper }})</span></div>
-                    </div>
+                    <button type="button" class="drop-item" onclick="closeProfileMenu(); initiateSwitch('{{ u.username }}', '{{ u.name }}');">
+                        <span class="user-avatar" aria-hidden="true">{{ u.name[0] }}</span>
+                        <span>{{ u.name }} <span class="mono text-muted" style="font-size: 0.72rem;">({{ u.role|upper }})</span></span>
+                    </button>
                     {% endif %}
                 {% endfor %}
-                <div style="border-top: 1px solid #ddd;"></div>
-                <a href="{{ url_for('logout') }}" class="drop-item" style="color: var(--danger);">
-                    <i class="fas fa-sign-out-alt"></i> Logout
+                <a href="{{ url_for('logout') }}" class="drop-item drop-item-danger">
+                    <span>Sign out</span>
                 </a>
             </div>
         </div>
     </nav>
     {% endif %}
 
-    <!-- FLASH MESSAGES SYSTEM -->
-    <div class="flash-container" id="flashContainer">
+    <!-- FLASH MESSAGES -->
+    <div class="flash-container" id="flashContainer" aria-live="polite">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
             <div class="flash-msg flash-{{ category }}">
-                {% if category == 'success' %}
-                    <i class="fas fa-check-circle" style="color: var(--success)"></i>
-                {% else %}
-                    <i class="fas fa-exclamation-circle" style="color: var(--danger)"></i>
-                {% endif %}
                 <span>{{ message }}</span>
             </div>
             {% endfor %}
@@ -142,97 +144,110 @@
         {% endwith %}
     </div>
 
-    <!-- MAIN CONTENT INJECTION -->
-    {% block content %}{% endblock %}
+    <!-- MAIN CONTENT -->
+    <main>
+        {% block content %}{% endblock %}
+    </main>
 
-    <!-- GLOBAL FLOATING ACTION BUTTON (Visible Everywhere) -->
-    {% if g.user %}
-    <div class="global-fab" onclick="openGlobalLogModal()" title="Quick Log Report">
-        <i class="fas fa-clipboard-list"></i>
-    </div>
-    {% endif %}
-
-    <!-- GLOBAL LOG REPORT MODAL -->
+    <!-- GLOBAL PEST LOG MODAL -->
     <div id="globalLogModal" class="modal-overlay" style="z-index: 9999;">
-        <div class="modal-box" style="width: 500px; text-align: left;">
-            <h3 style="margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
-                <i class="fas fa-edit" style="color: var(--primary);"></i> New Pest Log Entry
+        <div class="modal-box" style="max-width: 500px; text-align: left;">
+            <h3 style="margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);">
+                New Pest Log Entry
             </h3>
 
-            <!-- Folder Selector (loads from /api/pest-logs/folders-json) -->
-            <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Select Farm / Log Folder</label>
-            <select id="globalFarmSelect" class="input-std" style="margin-bottom: 15px;" onchange="loadZonesForFarm(this.value)">
-                <option value="">-- Loading... --</option>
-            </select>
+            <div class="field-group">
+                <label for="globalFarmSelect" class="field-label">Farm / Log Folder</label>
+                <select id="globalFarmSelect" class="input-std" onchange="loadZonesForFarm(this.value)">
+                    <option value="">Loading folders...</option>
+                </select>
+            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                <div>
-                    <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Zone / Plantation</label>
-                    <select id="globalZoneSelect" class="input-std" style="height: 47px;">
-                        <option value="">-- Select Above First --</option>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="field-group">
+                    <label for="globalZoneSelect" class="field-label">Zone / Plantation</label>
+                    <select id="globalZoneSelect" class="input-std">
+                        <option value="">Select folder first</option>
                     </select>
                 </div>
-                <div>
-                    <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Issue Type</label>
-                    <input type="text" id="globalIssue" class="input-std" placeholder="e.g. Pests" style="height: 47px;">
+                <div class="field-group">
+                    <label for="globalIssue" class="field-label">Issue Type</label>
+                    <input type="text" id="globalIssue" class="input-std" placeholder="e.g. Aphids">
                 </div>
             </div>
 
-            <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Affected Plant / Details</label>
-            <input type="text" id="globalPlantName" class="input-std" placeholder="e.g. Tomato Row 3">
+            <div class="field-group">
+                <label for="globalPlantName" class="field-label">Affected Plant / Bay</label>
+                <input type="text" id="globalPlantName" class="input-std" placeholder="e.g. Xiao Bai Cai Row 3">
+            </div>
 
-            <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Remarks</label>
-            <textarea id="globalRemarks" class="input-std" style="height: 80px;" placeholder="Describe observation..."></textarea>
+            <div class="field-group">
+                <label for="globalRemarks" class="field-label">Remarks</label>
+                <textarea id="globalRemarks" class="input-std" placeholder="Describe field observation..."></textarea>
+            </div>
 
-            <!-- Resolved field -->
-            <label style="font-size: 0.85rem; font-weight: bold; color: #666;">Resolved?</label>
-            <select id="globalResolved" class="input-std" style="margin-bottom: 15px;">
-                <option value="No">No</option>
-                <option value="Yes">Yes</option>
-            </select>
+            <div class="field-group">
+                <label for="globalResolved" class="field-label">Resolved</label>
+                <select id="globalResolved" class="input-std">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                </select>
+            </div>
 
-            <div style="display: flex; gap: 10px; margin-top: 10px;">
-                <button onclick="submitGlobalLog()" class="btn btn-primary" style="flex: 1;">Save Report</button>
-                <button onclick="document.getElementById('globalLogModal').style.display='none'" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="button" onclick="submitGlobalLog()" class="btn btn-primary" style="flex: 1;">Save Entry</button>
+                <button type="button" onclick="document.getElementById('globalLogModal').style.display='none'" class="btn btn-secondary" style="flex: 1;">Cancel</button>
             </div>
         </div>
     </div>
 
     <!-- ROLE SWITCH MODAL -->
     <div id="roleModal" class="modal-overlay">
-        <div class="modal-box">
-            <h3>Switch to <span id="targetName" style="color: var(--primary);">User</span></h3>
-            <p class="text-muted" style="margin-bottom: 15px;">Enter password to access this profile.</p>
+        <div class="modal-box" style="text-align: left;">
+            <h3>Switch to <span id="targetName" style="color: var(--accent);">User</span></h3>
+            <p class="text-muted" style="font-size: var(--text-sm); margin-bottom: 16px;">Enter the account password to switch sessions.</p>
             <input type="hidden" id="hiddenTargetUser">
-            <input type="password" id="switchPassword" class="input-std" placeholder="Password">
-            <div id="switchMfaRow" style="display: none; margin-top: 10px;">
-                <p class="text-muted" style="margin-bottom: 8px;">This profile has MFA enabled — enter the code from your authenticator.</p>
-                <input type="text" id="switchMfaInput" class="input-std" placeholder="000 000" style="text-align: center; font-size: 20px; letter-spacing: 5px;">
+            <div class="field-group">
+                <label for="switchPassword" class="field-label">Password</label>
+                <input type="password" id="switchPassword" class="input-std" placeholder="Enter password">
             </div>
-            <div style="display: flex; gap: 10px;">
-                <button onclick="submitSwitch()" class="btn btn-primary" style="flex: 1;">Access</button>
-                <button onclick="document.getElementById('roleModal').style.display='none'" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            <div id="switchMfaRow" class="field-group" style="display: none;">
+                <label for="switchMfaInput" class="field-label">Authenticator Code</label>
+                <p class="text-muted" style="font-size: var(--text-xs); margin-bottom: 6px;">Enter the 6-digit code from your authenticator app.</p>
+                <input type="text" id="switchMfaInput" class="input-std mono" placeholder="000 000" style="text-align: center; font-size: 1.125rem; letter-spacing: 0.2em;">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 16px;">
+                <button type="button" onclick="submitSwitch()" class="btn btn-primary" style="flex: 1;">Switch</button>
+                <button type="button" onclick="document.getElementById('roleModal').style.display='none'" class="btn btn-secondary" style="flex: 1;">Cancel</button>
             </div>
         </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script>
-        // 1. Auto Dismiss Flash Messages
         setTimeout(() => {
             const container = document.getElementById('flashContainer');
-            if(container) container.style.display = 'none';
+            if (container) container.style.display = 'none';
         }, 4000);
 
-        // 2. Dropdown Logic
-        window.onclick = function(e) {
-            if (!e.target.closest('.user-menu')) {
-                const drop = document.getElementById('profileDrop');
-                if (drop && drop.classList.contains('show')) drop.classList.remove('show');
-            }
+        function toggleProfileMenu(trigger) {
+            const drop = document.getElementById('profileDrop');
+            if (!drop) return;
+            const open = drop.classList.toggle('show');
+            if (trigger) trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
         }
 
-        // 3. Role Switching Logic
+        function closeProfileMenu() {
+            const drop = document.getElementById('profileDrop');
+            if (drop) drop.classList.remove('show');
+        }
+
+        window.addEventListener('click', function(e) {
+            if (!e.target.closest('.user-menu')) {
+                closeProfileMenu();
+            }
+        });
+
         function initiateSwitch(username, name) {
             document.getElementById('hiddenTargetUser').value = username;
             document.getElementById('targetName').innerText = name;
@@ -256,22 +271,20 @@
                     body: JSON.stringify(body)
                 });
                 const data = await res.json();
-                if(data.success) location.reload();
-                else if(data.mfa_required) {
+                if (data.success) location.reload();
+                else if (data.mfa_required) {
                     document.getElementById('switchMfaRow').style.display = 'block';
                     mfaInput.focus();
                 } else alert(data.message || "Invalid Password");
-            } catch(e) { console.error(e); }
+            } catch (e) { console.error(e); }
         }
 
-        // 4. Open Global Log Modal — loads only pest log folders, auto-selects current folder
         async function openGlobalLogModal() {
             document.getElementById('globalLogModal').style.display = 'flex';
 
-            // Clear any previous validation state
-            ['globalFarmSelect','globalZoneSelect','globalIssue','globalPlantName','globalRemarks'].forEach(id => {
+            ['globalFarmSelect', 'globalZoneSelect', 'globalIssue', 'globalPlantName', 'globalRemarks'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.style.border = '';
+                if (el) el.style.borderColor = '';
             });
             const errMsg = document.getElementById('globalValidationMsg');
             if (errMsg) errMsg.innerText = '';
@@ -280,13 +293,10 @@
             const contextDiv = document.getElementById('page-context');
 
             try {
-                // Only fetch folders
                 const foldersRes = await fetch('/api/pest-logs/folders-json');
                 const folders = await foldersRes.json();
 
                 select.innerHTML = '';
-
-                // Check if we're on a pest log entries page (has folder context)
                 const activeFolderId = contextDiv ? contextDiv.getAttribute('data-folder-id') : null;
 
                 folders.forEach(f => {
@@ -299,24 +309,18 @@
                     select.appendChild(opt);
                 });
 
-                // Auto-trigger zone load for selected option
                 if (select.value) {
                     await loadZonesForFarm(select.value);
                 }
-
-            } catch(e) { console.error("Error loading folders:", e); }
+            } catch (e) { console.error("Error loading folders:", e); }
         }
 
-        // 5. Load Zones — only Plantation 1-4 for folders
         async function loadZonesForFarm(selectedVal) {
             const zoneSelect = document.getElementById('globalZoneSelect');
-
             if (!selectedVal) {
-                zoneSelect.innerHTML = '<option value="">-- Select Above First --</option>';
+                zoneSelect.innerHTML = '<option value="">Select folder first</option>';
                 return;
             }
-
-            // All selections are folders — show Plantation 1-4
             zoneSelect.innerHTML = `
                 <option value="1">Plantation 1</option>
                 <option value="2">Plantation 2</option>
@@ -325,7 +329,6 @@
             `;
         }
 
-        // 6. Submit — with full field validation
         async function submitGlobalLog() {
             const selectedVal = document.getElementById('globalFarmSelect').value;
             const zone = document.getElementById('globalZoneSelect').value;
@@ -334,11 +337,10 @@
             const remarks = document.getElementById('globalRemarks').value.trim();
             const resolved = document.getElementById('globalResolved').value;
 
-            // Validation — highlight empty fields
             function markField(id, invalid) {
                 const el = document.getElementById(id);
                 if (!el) return;
-                el.style.border = invalid ? '1.5px solid #e74c3c' : '';
+                el.style.borderColor = invalid ? 'var(--danger)' : '';
             }
 
             markField('globalFarmSelect', !selectedVal);
@@ -352,7 +354,7 @@
                 if (!errMsg) {
                     errMsg = document.createElement('div');
                     errMsg.id = 'globalValidationMsg';
-                    errMsg.style.cssText = 'color:#e74c3c; font-size:0.82rem; margin-bottom:8px; font-weight:500;';
+                    errMsg.style.cssText = 'color: var(--danger); font-size: 0.82rem; margin-bottom: 8px; font-weight: 500;';
                     const btnRow = document.querySelector('#globalLogModal .modal-box > div:last-child');
                     btnRow.parentNode.insertBefore(errMsg, btnRow);
                 }
@@ -360,12 +362,10 @@
                 return;
             }
 
-            // Clear error state
             const errMsg = document.getElementById('globalValidationMsg');
             if (errMsg) errMsg.innerText = '';
-            ['globalFarmSelect','globalZoneSelect','globalIssue','globalPlantName','globalRemarks'].forEach(id => markField(id, false));
+            ['globalFarmSelect', 'globalZoneSelect', 'globalIssue', 'globalPlantName', 'globalRemarks'].forEach(id => markField(id, false));
 
-            // Submit to pest log entry endpoint
             const folderId = selectedVal.replace('folder_', '');
             const payload = {
                 folder_id: parseInt(folderId),
@@ -385,20 +385,17 @@
 
                 if (res.ok) {
                     document.getElementById('globalLogModal').style.display = 'none';
-
-                    // Clear inputs
                     document.getElementById('globalPlantName').value = '';
                     document.getElementById('globalIssue').value = '';
                     document.getElementById('globalRemarks').value = '';
                     document.getElementById('globalResolved').value = 'No';
 
-                    // Show success flash
                     const flashContainer = document.getElementById('flashContainer');
                     if (flashContainer) {
-                        flashContainer.style.display = 'block';
+                        flashContainer.style.display = 'flex';
                         const msg = document.createElement('div');
                         msg.className = 'flash-msg flash-success';
-                        msg.innerHTML = '<i class="fas fa-check-circle"></i> <span>Log saved to registry.</span>';
+                        msg.innerHTML = '<span>Log saved to registry.</span>';
                         flashContainer.appendChild(msg);
                         setTimeout(() => msg.remove(), 3000);
                     }
@@ -407,17 +404,16 @@
                     if (terminalFeed) {
                         var entry = document.createElement('div');
                         entry.className = 'log-line';
-                        entry.style.borderLeft = '3px solid var(--success)';
+                        entry.style.borderLeft = '3px solid var(--accent-on-dark)';
                         const now = new Date().toLocaleTimeString();
-                        entry.innerHTML = `<span class="log-time">[${CropUtils.escapeHtml(now)}]</span> <span style="color:var(--success); font-weight:bold;">NEW ENTRY</span> | ${CropUtils.escapeHtml(issue)} (${CropUtils.escapeHtml(plant)})`;
+                        entry.innerHTML = `<span class="log-time">[${CropUtils.escapeHtml(now)}]</span> <span style="color:var(--accent-on-dark); font-weight:600;">NEW ENTRY</span> | ${CropUtils.escapeHtml(issue)} (${CropUtils.escapeHtml(plant)})`;
                         terminalFeed.prepend(entry);
                     }
                 } else {
                     alert("Failed to save report.");
                 }
-            } catch(e) { console.error(e); }
+            } catch (e) { console.error(e); }
         }
-
     </script>
     {% block scripts %}{% endblock %}
 </body>

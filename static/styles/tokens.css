@@ -1,0 +1,132 @@
+/* ==========================================================================
+   SproutScan Design Tokens — Daylight Agritech Field-Ops
+   OKLCH / WCAG-verified warm parchment daylight surfaces + botanical emerald.
+   ========================================================================== */
+
+:root {
+  /* --- Surfaces (no pure #FFF or #000) --- */
+  --bg-canvas: #F6F6F0;      /* Warm botanical parchment page ground */
+  --bg-surface: #FDFDFA;     /* Elevated card & panel well */
+  --bg-subtle: #EBEDE4;      /* Muted table header, input well & tag fill */
+  --bg-topbar: #102014;      /* Deep botanical forest header */
+  --bg-topbar-elev: #193020; /* Dropdown & interactive hover on topbar */
+  --bg-overlay: rgba(15, 28, 19, 0.56);
+
+  /* --- Borders --- */
+  --border: #D4D8CE;         /* Crisp 1px structural hairline */
+  --border-strong: #B4BCB0;  /* Focused / interactive border */
+  --border-on-dark: rgba(244, 245, 239, 0.14);
+
+  /* --- Ink (WCAG AA / AAA verified) --- */
+  --ink-primary: #0F1C13;    /* 16.19:1 AAA on canvas/surface */
+  --ink-secondary: #4D574E;  /* 6.94:1 AA/AAA on canvas/surface */
+  --ink-on-dark: #F4F5EF;    /* Warm off-white on topbar / photo scrim */
+  --ink-on-dark-muted: #B6C2B8;
+  --ink-on-accent: #F9FAF6;  /* 6.90:1 on #0B6834 */
+
+  /* --- Brand & Semantic Accents --- */
+  --accent: #0B6834;
+  --accent-hover: #005325;
+  --accent-soft: #E4F0E8;
+  --accent-border: #B5D4BF;
+  --accent-on-dark: #5AD18B; /* Crisp emerald active underline on #102014 */
+
+  --warn: #A36400;
+  --warn-soft: #FAF0DC;
+  --warn-border: #E6C992;
+
+  --danger: #A8332B;         /* 6.62:1 on off-white */
+  --danger-hover: #8C2821;
+  --danger-soft: #FBE9E7;
+  --danger-border: #E5B4AF;
+
+  /* --- Typography (1.25 modular scale from 16px) --- */
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-xs: 0.75rem;        /* 12px */
+  --text-sm: 0.875rem;       /* 14px */
+  --text-base: 1rem;         /* 16px */
+  --text-lg: 1.25rem;        /* 20px */
+  --text-xl: 1.5625rem;      /* 25px */
+  --text-2xl: 1.953125rem;   /* 31.25px */
+  --text-3xl: 2.4414rem;     /* 39px */
+
+  --leading-tight: 1.15;
+  --leading-snug: 1.3;
+  --leading-body: 1.6;
+  --tracking-display: -0.02em;
+  --tracking-label: 0.04em;
+
+  /* --- Spacing (4 / 8px grid) --- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* --- Nested Radii (inner = outer - padding) --- */
+  --radius-lg: 12px;
+  --radius-md: 8px;
+  --radius-sm: 6px;
+  --radius-pill: 999px;
+
+  /* --- Elevation (borders primary; shadows restrained) --- */
+  --shadow-subtle: 0 1px 2px rgba(15, 28, 19, 0.06);
+  --shadow-popover: 0 8px 24px rgba(15, 28, 19, 0.14);
+
+  /* --- Motion (single easing curve) --- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+
+  /* --- Layout --- */
+  --container-max: 1280px;
+  --topbar-height: 64px;
+  --touch-min: 44px;
+
+  /* --- Compatibility Aliases for Secondary Templates --- */
+  --bg-body: var(--bg-canvas);
+  --bg-card: var(--bg-surface);
+  --bg-nav: var(--bg-topbar);
+  --text-main: var(--ink-primary);
+  --text-dark: var(--ink-primary);
+  --text-muted: var(--ink-secondary);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-hover);
+  --secondary: var(--bg-topbar);
+  --success: var(--accent);
+  --font-main: var(--font-sans);
+  --radius: var(--radius-md);
+  --shadow-sm: var(--shadow-subtle);
+  --shadow-md: var(--shadow-popover);
+  --shadow-lg: var(--shadow-popover);
+}
+
+/* Base focus, selection & reduced-motion guarantees */
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.navbar :focus-visible {
+  outline-color: var(--accent-on-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

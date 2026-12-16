@@ -1,106 +1,106 @@
 {% extends "base.html" %}
-{% block title %}Pest Logs - SproutScan AI{% endblock %}
+{% block title %}Pest Logs — SproutScan{% endblock %}
 
 {% block content %}
 <div class="registry-container">
-    
+
     <div class="page-header">
         <div>
             <h1>Pest Logs</h1>
-            <p>Field inspection records and issue tracking</p>
+            <p>Field inspection folders and bay-level issue records</p>
         </div>
-        <div style="display: flex; gap: 15px;">
+        <div class="header-actions">
             <div class="search-wrap">
-                <input type="text" id="logSearch" class="search-input" placeholder="Search logs...">
-                <i class="fas fa-search search-icon"></i>
+                <label for="logSearch" class="hidden">Search pest logs</label>
+                <input type="text" id="logSearch" class="search-input" placeholder="Search entries by plant or issue...">
+                <span class="search-icon" aria-hidden="true"><i class="fas fa-search"></i></span>
             </div>
-            <!-- Toggle Add Folder Panel -->
-            <button onclick="document.getElementById('addFolderPanel').classList.toggle('hidden')" class="btn btn-primary btn-sm">
-                <i class="fas fa-plus"></i> New Folder
+            <button type="button" onclick="openGlobalLogModal()" class="btn btn-secondary">
+                + Log Entry
+            </button>
+            <button type="button" onclick="document.getElementById('addFolderPanel').classList.toggle('hidden')" class="btn btn-primary">
+                + New Folder
             </button>
         </div>
     </div>
 
-    <!-- Quick Add Folder Panel (Hidden by default) -->
-    <div id="addFolderPanel" class="card hidden" style="margin-bottom: 20px; padding: 20px; background: #fffbf4; border: 1px solid #efeadd;">
-        <h4 style="margin-bottom: 15px; color: var(--secondary);">Create New Log Folder</h4>
-        <div style="display: flex; gap: 10px;">
-            <input type="text" id="newFolderName" class="input-std" placeholder="Folder Name (e.g. Harvest Season Q1)" style="margin-bottom: 0;">
-            <button onclick="createFolder()" class="btn btn-primary">Create</button>
+    <!-- Quick Add Folder Panel -->
+    <div id="addFolderPanel" class="hidden" style="margin-bottom: 20px; padding: 20px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-lg);">
+        <label for="newFolderName" class="field-label">New log folder name</label>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <input type="text" id="newFolderName" class="input-std" placeholder="e.g. Kranji Block A — Q4 Inspections" style="margin-bottom: 0;">
+            <button type="button" onclick="createFolder()" class="btn btn-primary">Create</button>
         </div>
     </div>
 
     <div class="table-card">
-        <!-- Search Results Panel (hidden by default) -->
-        <div id="searchResultsPanel" style="display:none; padding:15px; border-bottom:1px solid #e2e8f0;">
-            <div style="font-size:0.8rem; font-weight:600; color:#64748b; margin-bottom:10px; text-transform:uppercase; letter-spacing:0.05em;">Search Results</div>
-            <table style="width:100%; border-collapse:collapse;">
+        <!-- Search Results Panel -->
+        <div id="searchResultsPanel" style="display: none; padding: 16px; border-bottom: 1px solid var(--border);">
+            <div class="mono text-muted" style="font-size: var(--text-xs); font-weight: 600; margin-bottom: 10px; text-transform: uppercase;">Search Results</div>
+            <table>
                 <thead>
-                    <tr style="background:#f8fafc;">
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">FOLDER</th>
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">PLANT</th>
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">ISSUE</th>
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">REMARKS</th>
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">STATUS</th>
-                        <th style="padding:10px 14px; text-align:left; font-size:0.78rem; color:#64748b;">TIME</th>
+                    <tr>
+                        <th>Folder</th>
+                        <th>Plant</th>
+                        <th>Issue</th>
+                        <th>Remarks</th>
+                        <th>Status</th>
+                        <th>Time</th>
                     </tr>
                 </thead>
                 <tbody id="searchResultsBody"></tbody>
             </table>
-            <div id="searchNoResults" style="display:none; text-align:center; padding:20px; color:#94a3b8;">No matching entries found.</div>
+            <div id="searchNoResults" class="text-muted" style="display: none; text-align: center; padding: 24px;">No matching entries found.</div>
         </div>
 
-        <!-- Normal Folder Table (hidden when searching) -->
+        <!-- Folder Table -->
         <div id="folderTableWrap">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID #</th>
-                    <th>Folder / Farm Name</th>
-                    <th>Date Created</th>
-                    <th>Status</th>
-                    <th style="text-align: right;">Actions</th>
-                </tr>
-            </thead>
-            <tbody id="folderTableBody">
-                {% for folder in folders %}
-                <tr style="border-bottom: 1px solid #f1f5f9;">
-                    <td style="padding: 18px; font-family: monospace; font-weight: 600; color: #64748b;">
-                        {{ loop.revindex }}
-                    </td>
-                    <td style="padding: 18px;">
-                        <div style="font-weight: 600; color: #334155;">{{ folder.name }}</div>
-                    </td>
-                    <td style="padding: 18px; color: #64748b;">
-                        {{ folder.date_obj.strftime('%d/%m/%Y') if folder.date_obj else folder.date_created }}
-                    </td>
-                    <td style="padding: 18px;">
-                        <span class="meta-tag" style="background: #e0f2fe; color: #0369a1;">
-                            ACTIVE
-                        </span>
-                    </td>
-                    <td style="padding: 18px; text-align: right;">
-                        <a href="{{ url_for('view_pest_log_entries', folder_id=folder.id) }}" class="btn-action btn-view">
-                            View Entries
-                        </a>
-                        <button onclick="deleteFolder({{ folder.id }})" class="btn-action btn-delete" title="Delete Folder">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                </tr>
-                {% else %}
-                <tr><td colspan="5" style="text-align:center; padding: 40px;">No logs found. Create a new folder to begin.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Folder / Site Name</th>
+                        <th>Date Created</th>
+                        <th>Status</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="folderTableBody">
+                    {% for folder in folders %}
+                    <tr>
+                        <td class="mono text-muted">#{{ loop.revindex }}</td>
+                        <td style="font-weight: 600;">{{ folder.name }}</td>
+                        <td class="mono text-muted">
+                            {{ folder.date_obj.strftime('%d/%m/%Y') if folder.date_obj else folder.date_created }}
+                        </td>
+                        <td>
+                            <span class="meta-tag">Active</span>
+                        </td>
+                        <td style="text-align: right; white-space: nowrap;">
+                            <a href="{{ url_for('view_pest_log_entries', folder_id=folder.id) }}" class="btn-action btn-view">
+                                View Entries
+                            </a>
+                            <button type="button" onclick="deleteFolder({{ folder.id }})" class="btn-action btn-delete" title="Delete folder">
+                                Delete
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="5" class="text-muted" style="text-align: center; padding: 48px;">
+                            No log folders yet. Create a folder to begin recording field inspections.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
         </div>
     </div>
 </div>
 
 <script>
-    // Search Logic — queries entries by plant, issue, remarks via API
     let searchTimer = null;
-    document.getElementById('logSearch').addEventListener('keyup', function() {
+    document.getElementById('logSearch').addEventListener('input', function() {
         const term = this.value.trim();
         clearTimeout(searchTimer);
 
@@ -129,43 +129,41 @@
 
                 noResults.style.display = 'none';
                 tbody.innerHTML = results.map(r => `
-                    <tr style="border-bottom:1px solid #f1f5f9;">
-                        <td style="padding:10px 14px; color:#64748b; font-size:0.85rem;">${CropUtils.escapeHtml(r.folder_name || '—')}</td>
-                        <td style="padding:10px 14px; font-weight:600; color:#334155;">${CropUtils.escapeHtml(r.plant_name)}</td>
-                        <td style="padding:10px 14px; color:#e74c3c;">${CropUtils.escapeHtml(r.issue)}</td>
-                        <td style="padding:10px 14px; font-style:italic; color:#64748b;">${CropUtils.escapeHtml(r.remarks || '—')}</td>
-                        <td style="padding:10px 14px;">
-                            <span style="padding:3px 10px; border-radius:12px; font-size:0.78rem; font-weight:600;
-                                ${r.resolved === 'Yes' ? 'background:#dcfce7; color:#166534;' : 'background:#fee2e2; color:#991b1b;'}">
+                    <tr>
+                        <td class="text-muted">${CropUtils.escapeHtml(r.folder_name || '—')}</td>
+                        <td style="font-weight: 600;">${CropUtils.escapeHtml(r.plant_name)}</td>
+                        <td style="color: var(--danger); font-weight: 500;">${CropUtils.escapeHtml(r.issue)}</td>
+                        <td class="text-muted">${CropUtils.escapeHtml(r.remarks || '—')}</td>
+                        <td>
+                            <span class="meta-tag ${r.resolved === 'Yes' ? '' : 'meta-tag-danger'}">
                                 ${CropUtils.escapeHtml(r.resolved)}
                             </span>
                         </td>
-                        <td style="padding:10px 14px; color:#64748b; font-size:0.82rem;">${CropUtils.escapeHtml(r.entry_time)}</td>
+                        <td class="mono text-muted" style="font-size: var(--text-xs);">${CropUtils.escapeHtml(r.entry_time)}</td>
                     </tr>
                 `).join('');
-            } catch(e) { console.error('Search error:', e); }
+            } catch (e) { console.error('Search error:', e); }
         }, 300);
     });
 
-    // 2. Create Folder Logic
     async function createFolder() {
-        const name = document.getElementById('newFolderName').value;
-        if(!name) return alert("Please enter a name");
-        
+        const name = document.getElementById('newFolderName').value.trim();
+        if (!name) return alert("Please enter a folder name");
+
         const res = await fetch('/pest-logs/folder/new', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({name: name})
         });
-        
-        if(res.ok) location.reload();
+
+        if (res.ok) location.reload();
         else alert("Error creating folder");
     }
 
     async function deleteFolder(id) {
-        if(confirm("Are you sure? This will delete all entries in this folder.")) {
-            const res = await fetch(`/pest-logs/folder/${id}/delete`, {method:'POST'});
-            if(res.ok) location.reload();
+        if (confirm("Are you sure? This will delete all entries in this folder.")) {
+            const res = await fetch(`/pest-logs/folder/${id}/delete`, {method: 'POST'});
+            if (res.ok) location.reload();
         }
     }
 </script>
