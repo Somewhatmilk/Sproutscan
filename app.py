@@ -163,8 +163,8 @@ def safe_redirect_back(fallback_endpoint, **fallback_args):
             ref_host = urlparse(referrer).netloc
             if ref_host == request.host:
                 return redirect(referrer)
-        except Exception:
-            pass
+        except Exception as e:
+            app.logger.debug("Ignored malformed referrer %r: %s", referrer, e)
     return redirect(url_for(fallback_endpoint, **fallback_args))
 
 def read_latest_logs_by_crop(limit_lines=5000):
@@ -628,7 +628,9 @@ def create_plantation():
             try:
                 date_obj = datetime.strptime(raw_date, '%Y-%m-%d')
                 formatted_date = date_obj.strftime('%d/%m/%Y')
-            except ValueError: pass
+            except ValueError:
+                formatted_date = raw_date  # keep the submitted value as-is
+                app.logger.warning("Plantation date %r is not YYYY-MM-DD; stored unformatted", raw_date)
             
             new_farm = Plantation(
                 number=form.number.data, 
@@ -804,7 +806,8 @@ def update_plantation(plantation_id):
             date_obj = datetime.strptime(raw_date, '%Y-%m-%d')
             formatted_date = date_obj.strftime('%d/%m/%Y')
         except ValueError:
-            pass
+            formatted_date = raw_date  # keep the submitted value as-is
+            app.logger.warning("Plantation date %r is not YYYY-MM-DD; stored unformatted", raw_date)
 
         plantation.number = form.number.data
         plantation.name = form.name.data
@@ -1193,7 +1196,8 @@ def write_detailed_log(crop, status, confidence, x, y):
             os.replace(LOG_FILE, LOG_FILE + ".old")
         with open(LOG_FILE, "a") as f:
             f.write(log_line)
-    except: pass
+    except Exception as e:
+        print(f"Log Error: could not write ai_logs.txt: {e}")
 
 @app.route('/api/snapshot', methods=['POST'])
 @login_required

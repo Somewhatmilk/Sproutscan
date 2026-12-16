@@ -60,16 +60,19 @@ class Database:
         try:
             cursor.execute("ALTER TABLE plantations ADD COLUMN last_updated TEXT")
             print("MIGRATION SUCCESS: Added 'last_updated' column.")
-        except sqlite3.OperationalError:
-            pass  
+        except sqlite3.OperationalError as e:
+            # "duplicate column name" = already migrated (expected); anything else is reported
+            if "duplicate column" not in str(e).lower():
+                print(f"MIGRATION WARNING: could not add 'last_updated' column: {e}")  
 
         # GPS & Area columns
         for col, coltype in [('latitude', 'REAL'), ('longitude', 'REAL'), ('area_hectares', 'REAL')]:
             try:
                 cursor.execute(f"ALTER TABLE plantations ADD COLUMN {col} {coltype}")
                 print(f"MIGRATION SUCCESS: Added '{col}' column.")
-            except sqlite3.OperationalError:
-                pass
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e).lower():
+                    print(f"MIGRATION WARNING: could not add '{col}' column: {e}")
 
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS farm_zones (
@@ -85,12 +88,16 @@ class Database:
         try:
             cursor.execute("ALTER TABLE plantations ADD COLUMN global_crop_id INTEGER")
             print("Migrated: Added global_crop_id to plantations")
-        except sqlite3.OperationalError: pass  
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                print(f"MIGRATION WARNING: could not add global_crop_id to plantations: {e}")  
 
         try:
             cursor.execute("ALTER TABLE farm_zones ADD COLUMN crop_id INTEGER")
             print("Migrated: Added crop_id to farm_zones")
-        except sqlite3.OperationalError: pass
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower():
+                print(f"MIGRATION WARNING: could not add crop_id to farm_zones: {e}")
 
         # 2. USERS  
         cursor.execute('''
